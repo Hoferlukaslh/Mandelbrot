@@ -16,9 +16,15 @@ namespace MandelbrotAvalonia;
 public partial class MainWindow : Window, INotifyPropertyChanged
 {
     private WriteableBitmap? bitmap;
+    
+    // Variables pour la sélection (zoom au clic gauche)
     private bool isSelecting = false;
     private Point startPoint;
     private Rect selectionRect;
+
+    // Variables pour le déplacement (pan au clic droit)
+    private bool isPanning = false;
+    private Point lastPanPoint;
 
     private double xMin = -2, xMax = 1, yMin = -1.5, yMax = 1.5;
 
@@ -88,10 +94,14 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
         Stopwatch stopwatch = Stopwatch.StartNew();
 
-        int iterationCount = IterationCountSlider != null ? (int)IterationCountSlider.Value : 0;
+        int iterationCount = 0;
+        if (IterationCountSlider != null && IterationCountSlider.Value > 0)
+        {
+            // On transforme la valeur linéaire (ex: 3) en valeur logarithmique (ex: 10^3 = 1000)
+            iterationCount = (int)Math.Pow(10, IterationCountSlider.Value);
+        }
         int threadCount = ThreadSlider != null ? (int)ThreadSlider.Value : 1;
         
-        // Appel au renderer avec le paramètre de threads
         renderer.Render(bitmap, XMin, XMax, YMin, YMax, iterationCount, threadCount);
 
         stopwatch.Stop();
@@ -178,63 +188,107 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     private void Canvas_PointerPressed(object? sender, PointerPressedEventArgs e)
     {
         var point = e.GetCurrentPoint(FractalCanvas);
-        if (!point.Properties.IsLeftButtonPressed) return;
 
-        startPoint = point.Position;
-        isSelecting = true;
+        if (point.Properties.IsLeftButtonPressed)
+        {
+            // Début de la sélection (Zoom)
+            startPoint = point.Position;
+            isSelecting = true;
 
-        Canvas.SetLeft(SelectionRectangle, startPoint.X);
-        Canvas.SetTop(SelectionRectangle, startPoint.Y);
-        SelectionRectangle.Width = 0;
-        SelectionRectangle.Height = 0;
+            Canvas.SetLeft(SelectionRectangle, startPoint.X);
+            Canvas.SetTop(SelectionRectangle, startPoint.Y);
+            SelectionRectangle.Width = 0;
+            SelectionRectangle.Height = 0;
 
-        SelectionRectangle.IsVisible = true;
+            SelectionRectangle.IsVisible = true;
+        }
+        else if (point.Properties.IsRightButtonPressed)
+        {
+            // Début du déplacement (Pan)
+            isPanning = true;
+            lastPanPoint = point.Position;
+        }
     }
 
     private void Canvas_PointerMoved(object? sender, PointerEventArgs e)
     {
-        if (!isSelecting) return;
+        if (isSelecting)
+        {
+            // Mise à jour du rectangle de sélection
+            Point currentPoint = e.GetPosition(FractalCanvas);
 
-        Point currentPoint = e.GetPosition(FractalCanvas);
+            double x = Math.Min(startPoint.X, currentPoint.X);
+            double y = Math.Min(startPoint.Y, currentPoint.Y);
+            double width = Math.Abs(currentPoint.X - startPoint.X);
+            double height = Math.Abs(currentPoint.Y - startPoint.Y);
 
-        double x = Math.Min(startPoint.X, currentPoint.X);
-        double y = Math.Min(startPoint.Y, currentPoint.Y);
-        double width = Math.Abs(currentPoint.X - startPoint.X);
-        double height = Math.Abs(currentPoint.Y - startPoint.Y);
+            Canvas.SetLeft(SelectionRectangle, x);
+            Canvas.SetTop(SelectionRectangle, y);
+            SelectionRectangle.Width = width;
+            SelectionRectangle.Height = height;
+        }
+        else if (isPanning)
+        {
+            // Mise à jour du déplacement de la fractale
+            Point currentPoint = e.GetPosition(FractalCanvas);
+            
+            double deltaX = currentPoint.X - lastPanPoint.X;
+            double deltaY = currentPoint.Y - lastPanPoint.Y;
 
-        Canvas.SetLeft(SelectionRectangle, x);
-        Canvas.SetTop(SelectionRectangle, y);
-        SelectionRectangle.Width = width;
-        SelectionRectangle.Height = height;
+            double canvasWidth = FractalCanvas.Bounds.Width;
+            double canvasHeight = FractalCanvas.Bounds.Height;
+
+            // Conversion des pixels de l'écran en unités du plan complexe
+            double complexDeltaX = (XMax - XMin) * (deltaX / canvasWidth);
+            double complexDeltaY = (YMax - YMin) * (deltaY / canvasHeight);
+
+            // On soustrait car déplacer la souris vers la droite correspond à bouger la "caméra" vers la gauche
+            XMin -= complexDeltaX;
+            XMax -= complexDeltaX;
+            YMin -= complexDeltaY;
+            YMax -= complexDeltaY;
+
+            lastPanPoint = currentPoint;
+            
+            // Rendu en temps réel pendant le déplacement
+            RenderMandelbrot();
+        }
     }
 
     private void Canvas_PointerReleased(object? sender, PointerReleasedEventArgs e)
     {
-        if (!isSelecting) return;
-
-        isSelecting = false;
-
-        selectionRect = new Rect(
-            Canvas.GetLeft(SelectionRectangle),
-            Canvas.GetTop(SelectionRectangle),
-            SelectionRectangle.Width,
-            SelectionRectangle.Height);
-
-        double canvasRatio = FractalCanvas.Bounds.Width / FractalCanvas.Bounds.Height;
-        double rectRatio = selectionRect.Width / selectionRect.Height;
-
-        if (rectRatio > canvasRatio)
+        if (e.InitialPressMouseButton == MouseButton.Left && isSelecting)
         {
-            selectionRect = selectionRect.WithHeight(selectionRect.Width / canvasRatio);
+            // Fin de la sélection et application du zoom
+            isSelecting = false;
+
+            selectionRect = new Rect(
+                Canvas.GetLeft(SelectionRectangle),
+                Canvas.GetTop(SelectionRectangle),
+                SelectionRectangle.Width,
+                SelectionRectangle.Height);
+
+            double canvasRatio = FractalCanvas.Bounds.Width / FractalCanvas.Bounds.Height;
+            double rectRatio = selectionRect.Width / selectionRect.Height;
+
+            if (rectRatio > canvasRatio)
+            {
+                selectionRect = selectionRect.WithHeight(selectionRect.Width / canvasRatio);
+            }
+            else
+            {
+                selectionRect = selectionRect.WithWidth(selectionRect.Height * canvasRatio);
+            }
+
+            SelectionRectangle.IsVisible = false;
+
+            ZoomToSelection();
         }
-        else
+        else if (e.InitialPressMouseButton == MouseButton.Right && isPanning)
         {
-            selectionRect = selectionRect.WithWidth(selectionRect.Height * canvasRatio);
+            // Fin du déplacement
+            isPanning = false;
         }
-
-        SelectionRectangle.IsVisible = false;
-
-        ZoomToSelection();
     }
 
     private void ZoomToSelection()
