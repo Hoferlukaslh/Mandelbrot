@@ -2,9 +2,44 @@
     <PropertyGroup>
         <OutputType>WinExe</OutputType>
         <TargetFramework>net10.0</TargetFramework>
+
+        <!-- Optimisation de la compilation -->
+        <InvariantGlobalization>false</InvariantGlobalization>
+	    
+        <BuiltInComInteropSupport>false</BuiltInComInteropSupport>
+        <EnableUnsafeBinaryFormatterSerialization>false</EnableUnsafeBinaryFormatterSerialization>
+        <EnableUnsafeAssemblyLoadSupport>false</EnableUnsafeAssemblyLoadSupport>
+
+        <DebugSymbols>false</DebugSymbols>
+        <DebugType>none</DebugType>
+        <StackTraceSupport>false</StackTraceSupport> <!-- Mieux pour la prod -->
+        <DebuggerSupport>false</DebuggerSupport>
+        <EventSourceSupport>false</EventSourceSupport>
+        <MetricsSupport>false</MetricsSupport>
+        <MetadataUpdaterSupport>false</MetadataUpdaterSupport>
+
+        <HttpActivityPropagationSupport>false</HttpActivityPropagationSupport> <!-- Pas de requette web -->
+        <ServerGarbageCollection>false</ServerGarbageCollection>
+        <ConcurrentGarbageCollection>true</ConcurrentGarbageCollection>
+        
+        <!-- Voir pour désactiver TRIM en cas de problèmes -->
+        <PublishTrimmed>true</PublishTrimmed> 
+        <TrimMode>full</TrimMode> <!--  partial ou full -->
+        <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
+
         <Nullable>enable</Nullable>
         <ApplicationManifest>app.manifest</ApplicationManifest>
         <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
+        <OptimizationPreference>Speed</OptimizationPreference>
+
+
+        <ApplicationIcon>Assets\Images\logo.ico</ApplicationIcon>
+        <Version>1.1</Version>
+        <Title>Mandelbrot</Title>
+        <Authors>Lukas Hofer</Authors>
+        <Description>Explorateur interactif de la fractale de Mandelbrot haute performance. Développé en C# avec Avalonia UI.</Description>
+        <PackageProjectUrl>https://github.com/Hoferlukaslh/Mandelbrot</PackageProjectUrl>
+        <RepositoryUrl>https://github.com/Hoferlukaslh/Mandelbrot</RepositoryUrl>
     </PropertyGroup>
 
     <ItemGroup>
