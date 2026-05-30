@@ -79,7 +79,11 @@ internal class MandelbrotRenderer
 
     private int ComputeMaxIterationCount(double xMin, double xMax, double yMin, double yMax)
     {
-        return (int)(100 + 1000 * Math.Log10(GetZoomFactor(xMin, xMax, yMin, yMax)));
+        int iterations = (int)(100 + 1000 * Math.Log10(GetZoomFactor(xMin, xMax, yMin, yMax)));
+        
+        // On s'assure que le nombre d'itérations ne descend jamais en dessous de 50
+        // (cela évite les itérations négatives quand on dézoome beaucoup)
+        return Math.Max(50, iterations);
     }
 
     public static double GetZoomFactor(double xMin, double xMax, double yMin, double yMax)

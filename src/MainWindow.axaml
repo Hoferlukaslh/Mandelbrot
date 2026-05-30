@@ -1,9 +1,10 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         x:Class="MandelbrotAvalonia.MainWindow"
-        Title="MandelbrotAvalonia" Width="1000" Height="700"
-        MinWidth="1000" MinHeight="700"
-        MaxWidth="1000" MaxHeight="700"
+        Title="MandelbrotAvalonia" 
+        Icon="/Assets/Images/logo.ico"
+        Width="1000" Height="700"
+        MinWidth="800" MinHeight="600"
         xmlns:local="using:MandelbrotAvalonia"
         x:DataType="local:MainWindow">
     
@@ -16,51 +17,61 @@
         <Canvas Name="FractalCanvas" Background="Black" 
                 PointerPressed="Canvas_PointerPressed" 
                 PointerMoved="Canvas_PointerMoved" 
-                PointerReleased="Canvas_PointerReleased"/>
+                PointerReleased="Canvas_PointerReleased"
+                PointerWheelChanged="Canvas_PointerWheelChanged"
+                SizeChanged="FractalCanvas_SizeChanged"/>
 
         <Canvas x:Name="SelectionCanvas" Background="Transparent" IsHitTestVisible="False">
             <Rectangle x:Name="SelectionRectangle" Stroke="DeepSkyBlue" 
                        StrokeThickness="5" Fill="#4000BFFF" IsVisible="False"/>
         </Canvas>
 
-        <StackPanel Grid.Column="1" Margin="10">
-            
-            <Label Content="Nombre de threads :"/>
-            <Slider Name="ThreadSlider" Minimum="1" Maximum="16" Value="1" TickFrequency="1" IsSnapToTickEnabled="True" Margin="5" ValueChanged="ThreadSlider_ValueChanged"/>
-            <Label Name="ThreadCountLabel" Content="1 thread" />
-            
-            <Button Name="StartButton" Content="Démarrer" Click="StartButton_Click" Margin="5"/>
-            <Label Name="TimeLabel" Content="Temps de calcul : -- ms" />
-            
-            <Expander Header="Paramètres du Zoom" IsExpanded="False" Margin="5">
+        <ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Margin="10" Spacing="10">
+                
                 <StackPanel>
-                    <Label Content="X Min:"/>
-                    <TextBox Text="{Binding XMin, Mode=TwoWay}" />
-
-                    <Label Content="X Max:"/>
-                    <TextBox Text="{Binding XMax, Mode=TwoWay}" />
-
-                    <Label Content="Y Min:"/>
-                    <TextBox Text="{Binding YMin, Mode=TwoWay}" />
-
-                    <Label Content="Y Max:"/>
-                    <TextBox Text="{Binding YMax, Mode=TwoWay}" />
-
-                    <Label Name="ZoomLevel" />
-
-                    <Button Content="Copy to clipboard" Click="CopyToClipboard_Click" Margin="5"/>
-                    <Button Content="Paste from clipboard" Click="PasteFromClipboard_Click" Margin="5"/>
-
-                    <Separator Margin="0,10,0,10"/>
-                    
-                    <Slider Name="IterationCountSlider" Orientation="Horizontal" 
-                            Minimum="0" Maximum="4" Value="0" 
-                            TickFrequency="0.01" SmallChange="0.1" LargeChange="1" 
-                            ValueChanged="IterationCountSlider_ValueChanged"/>
-                    <Label Name="IterationCountLabel"/>
-                    
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <Label Grid.Column="0" Content="Nombre de threads :" VerticalAlignment="Center"/>
+                        <Label Grid.Column="1" Name="ThreadCountLabel" Content="1 thread" VerticalAlignment="Center" Foreground="LightGray"/>
+                    </Grid>
+                    <Slider Name="ThreadSlider" Minimum="1" TickFrequency="1" IsSnapToTickEnabled="True" ValueChanged="ThreadSlider_ValueChanged"/>
                 </StackPanel>
-            </Expander>
-        </StackPanel>
+                
+                <StackPanel>
+                    <Label Name="IterationCountLabel" Content="Itérations : --" FontWeight="Bold"/>
+                    <Slider Name="IterationCountSlider" Minimum="0" Maximum="4" Value="0" 
+                            TickFrequency="0.01" IsSnapToTickEnabled="False"
+                            ValueChanged="IterationCountSlider_ValueChanged"/>
+                </StackPanel>
+                
+                <Button Name="StartButton" Content="Démarrer / Reset" Click="StartButton_Click" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"/>
+                <Label Name="TimeLabel" Content="Temps de calcul : -- ms" HorizontalAlignment="Center" FontSize="12"/>
+                
+                <Expander Header="Paramètres du Zoom" IsExpanded="True" HorizontalAlignment="Stretch">
+                    <StackPanel Spacing="5" Margin="0,5,0,0">
+                        <Label Content="X Min:"/>
+                        <TextBox Text="{Binding XMin, Mode=TwoWay}" />
+
+                        <Label Content="X Max:"/>
+                        <TextBox Text="{Binding XMax, Mode=TwoWay}" />
+
+                        <Label Content="Y Min:"/>
+                        <TextBox Text="{Binding YMin, Mode=TwoWay}" />
+
+                        <Label Content="Y Max:"/>
+                        <TextBox Text="{Binding YMax, Mode=TwoWay}" />
+
+                        <Label Name="ZoomLevel" FontSize="11" Foreground="Gray" Margin="0,5"/>
+
+                        <Button Content="Copier" Click="CopyToClipboard_Click" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"/>
+                        <Button Content="Coller" Click="PasteFromClipboard_Click" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"/>
+                    </StackPanel>
+                </Expander>
+            </StackPanel>
+        </ScrollViewer>
     </Grid>
 </Window>

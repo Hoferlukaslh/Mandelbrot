@@ -8,6 +8,7 @@
     </PropertyGroup>
 
     <ItemGroup>
+        <AvaloniaResource Include="Assets\Images\logo.ico" /> <!-- Logo de l'application-->
         <PackageReference Include="Avalonia" Version="12.0.3"/>
         <PackageReference Include="Avalonia.Desktop" Version="12.0.3"/>
         <PackageReference Include="Avalonia.Themes.Fluent" Version="12.0.3"/>
